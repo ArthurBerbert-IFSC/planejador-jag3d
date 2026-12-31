@@ -151,7 +151,7 @@ function snapshot() {
   if (historico.length > 50) historico.shift();
 }
 
-function restaurarRede(dados) {
+function restaurarRede(dados, enquadrar = false) {
   rede.pontos = dados.pontos?.map(p => ({ ...p, usar: p.usar !== false })) || [];
   rede.visadas = dados.visadas || [];
   rede.desniveis = dados.desniveis || [];
@@ -160,6 +160,14 @@ function restaurarRede(dados) {
   $('#fuso').value = String(rede.fuso);
   redesenhar();
   persistir();
+  if (enquadrar) enquadrarRede();
+}
+
+function enquadrarRede() {
+  const posicoes = rede.pontos.filter(p => p.latlng && Number.isFinite(p.latlng.lat) && Number.isFinite(p.latlng.lng))
+    .map(p => [p.latlng.lat, p.latlng.lng]);
+  if (posicoes.length === 1) mapa.setView(posicoes[0], 17);
+  else if (posicoes.length > 1) mapa.fitBounds(posicoes, { padding: [40, 40], maxZoom: 17 });
 }
 
 function atualizarTodasAsCoordenadas() {
@@ -464,8 +472,7 @@ function carregarExemplo() {
       { estacao: 'A2', alvo: 'P1', hi: 0, hp: 0 },
       { estacao: 'A2', alvo: 'P2', hi: 0, hp: 0 }
     ]
-  });
-  mapa.setView([-27.59417, -48.54333], 17);
+  }, true);
 }
 
 for (const botao of document.querySelectorAll('[data-tool]')) {
@@ -496,7 +503,7 @@ $('#arquivo-projeto').addEventListener('change', async evento => {
     const dados = JSON.parse(await arquivo.text());
     if (!Array.isArray(dados.pontos) || !Array.isArray(dados.visadas)) throw new Error();
     snapshot();
-    restaurarRede(dados);
+    restaurarRede(dados, true);
   } catch {
     notificar(textos.interface.arquivo_invalido);
   }
@@ -509,5 +516,5 @@ await carregarIdioma(idioma);
 
 const salvo = localStorage.getItem('planejador-rede');
 if (salvo) {
-  try { restaurarRede(JSON.parse(salvo)); } catch {}
+  try { restaurarRede(JSON.parse(salvo), true); } catch {}
 }
