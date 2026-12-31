@@ -56,6 +56,9 @@
     ,"direcao": "Direção"
     ,"direcao_valor": "Direção (°)"
     ,"distancia_valor": "Distância (m)"
+    ,"resultado_titulo": "Arquivos gerados"
+    ,"fechar": "Fechar"
+    ,"falha_gerar": "Não foi possível gerar os arquivos. Verifique o console para detalhes."
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",

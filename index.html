@@ -64,6 +64,15 @@
   </footer>
 
   <div id="notificacao" role="status" aria-live="polite"></div>
+  <dialog id="resultado" aria-labelledby="resultado-titulo">
+    <h2 id="resultado-titulo" data-t="resultado_titulo"></h2>
+    <p><strong data-t="n_esperado"></strong>: <span id="resultado-n"></span></p>
+    <h3 data-t="importacao"></h3>
+    <ol id="ordem-importacao"></ol>
+    <p data-t="grau"></p>
+    <p data-t="precisao"></p>
+    <button id="fechar-resultado" type="button" data-t="fechar"></button>
+  </dialog>
 
   <script src="libs/leaflet.js"></script>
   <script src="libs/proj4.js"></script>

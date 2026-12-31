@@ -458,6 +458,8 @@ function baixar(blob, nome) {
 
 async function gerar() {
   try {
+    const erros = validar(rede, 2).filter(aviso => aviso.nivel === 'erro');
+    if (erros.length) throw Object.assign(new Error('rede com erros'), { erros });
     const redeDirecoes = { ...rede, visadas: rede.visadas.filter(v => v.angulo !== false) };
     const redeDistancias = { ...rede, visadas: rede.visadas.filter(v => v.distancia !== false) };
     const arquivos = {};
@@ -471,9 +473,25 @@ async function gerar() {
     for (const [nome, conteudo] of Object.entries(arquivos)) zip.file(nome, conteudo);
     const blob = await zip.generateAsync({ type: 'blob' });
     baixar(blob, 'rede-jag3d-2d.zip');
-    notificar(`${textos.interface.n_esperado}: ${nEsperado(rede, 2)}. ${textos.interface.grau} ${textos.interface.precisao}`);
+    $('#resultado-n').textContent = String(nEsperado(rede, 2));
+    const menus = {
+      '1_pontos_apoio.txt': 'Stochastic points 2D',
+      '2_pontos_novos.txt': 'New points 2D',
+      '3_direcoes.txt': 'Direction sets',
+      '4_distancias.txt': 'Horizontal distances'
+    };
+    $('#ordem-importacao').replaceChildren(...Object.keys(arquivos).map(nome => {
+      const item = document.createElement('li');
+      item.textContent = `${nome} — ${menus[nome]}`;
+      return item;
+    }));
+    $('#resultado').showModal();
   } catch (erro) {
-    notificar(textos.interface.erro_gerar);
+    if (erro.erros) notificar(textos.interface.erro_gerar);
+    else {
+      console.error(erro);
+      notificar(textos.interface.falha_gerar);
+    }
   }
 }
 
@@ -513,6 +531,8 @@ $('#desfazer').addEventListener('click', () => {
 $('#idioma').addEventListener('click', () => carregarIdioma(idioma === 'pt-BR' ? 'en' : 'pt-BR'));
 $('#exemplo').addEventListener('click', carregarExemplo);
 $('#gerar').addEventListener('click', gerar);
+$('#resultado').addEventListener('cancel', evento => evento.preventDefault());
+$('#fechar-resultado').addEventListener('click', () => $('#resultado').close());
 $('#baixar-projeto').addEventListener('click', () => {
   baixar(new Blob([JSON.stringify(rede, null, 2)], { type: 'application/json' }), 'rede-jag3d.json');
 });

@@ -56,6 +56,9 @@
     ,"direcao": "Direction"
     ,"direcao_valor": "Direction (°)"
     ,"distancia_valor": "Distance (m)"
+    ,"resultado_titulo": "Files generated"
+    ,"fechar": "Close"
+    ,"falha_gerar": "Could not generate the files. Check the console for details."
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",
