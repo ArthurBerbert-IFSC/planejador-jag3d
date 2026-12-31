@@ -61,7 +61,11 @@ function atualizarUTM(ponto) {
 }
 
 function atualizarLatLng(ponto) {
-  if (!ehNumero(ponto.E) || !ehNumero(ponto.N) || !window.proj4) return;
+  if (!ehNumero(ponto.E) || !ehNumero(ponto.N)) {
+    delete ponto.latlng;
+    return;
+  }
+  if (!window.proj4) return;
   const [lng, lat] = proj4(epsg(), 'EPSG:4326', [ponto.E, ponto.N]);
   ponto.latlng = { lat, lng };
 }
@@ -180,7 +184,8 @@ function enquadrarRede() {
 function atualizarTodasAsCoordenadas() {
   for (const ponto of rede.pontos) {
     if (ehNumero(ponto.E) && ehNumero(ponto.N)) atualizarLatLng(ponto);
-    else if (ponto.latlng) atualizarUTM(ponto);
+    else if (ponto.E == null && ponto.N == null && ponto.latlng) atualizarUTM(ponto);
+    else delete ponto.latlng;
   }
 }
 
