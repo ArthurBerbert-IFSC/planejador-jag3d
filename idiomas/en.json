@@ -53,6 +53,9 @@
     ,"apagar_visada": "Delete sighting"
     ,"tipo_apoio": "Control"
     ,"tipo_novo": "New"
+    ,"direcao": "Direction"
+    ,"direcao_valor": "Direction (°)"
+    ,"distancia_valor": "Distance (m)"
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",

@@ -53,6 +53,9 @@
     ,"apagar_visada": "Apagar visada"
     ,"tipo_apoio": "Apoio"
     ,"tipo_novo": "Novo"
+    ,"direcao": "Direção"
+    ,"direcao_valor": "Direção (°)"
+    ,"distancia_valor": "Distância (m)"
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",

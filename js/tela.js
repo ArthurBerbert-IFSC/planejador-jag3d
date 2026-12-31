@@ -1,4 +1,4 @@
-import { gerarArquivos, nEsperado, validar } from './nucleo.js';
+import { calcularVisadas, gerarArquivos, nEsperado, validar } from './nucleo.js';
 
 let idioma = localStorage.getItem('planejador-idioma') || 'pt-BR';
 let textos = {};
@@ -344,12 +344,19 @@ function atualizarTabelas() {
     persistir();
   }));
 
-  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th><th>${p.angulo}</th><th>${p.distancia}</th><th>${p.apagar}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
+  const chaveVisada = v => JSON.stringify([v.estacao, v.alvo]);
+  const medicoes = new Map(calcularVisadas(rede).map(v => [chaveVisada(v), v]));
+  const direcoes = new Map(calcularVisadas({ ...rede, visadas: rede.visadas.filter(v => v.angulo !== false) })
+    .map(v => [chaveVisada(v), v.direcao]));
+  const formatar = valor => Number.isFinite(valor) ? valor.toFixed(3) : '—';
+  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th><th>${p.direcao}</th><th>${p.direcao_valor}</th><th>${p.distancia}</th><th>${p.distancia_valor}</th><th>${p.apagar}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
     <tr>
       <td><select data-visada="${indice}" data-campo="estacao">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.estacao ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
       <td><select data-visada="${indice}" data-campo="alvo">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.alvo ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
       <td><input data-visada="${indice}" data-campo="angulo" type="checkbox" ${visada.angulo !== false ? 'checked' : ''}></td>
+      <td>${formatar(direcoes.get(chaveVisada(visada)))}</td>
       <td><input data-visada="${indice}" data-campo="distancia" type="checkbox" ${visada.distancia !== false ? 'checked' : ''}></td>
+      <td>${visada.distancia !== false ? formatar(medicoes.get(chaveVisada(visada))?.horizontal) : '—'}</td>
       <td><button type="button" data-apagar-visada="${indice}" aria-label="${p.apagar_visada}">${p.apagar}</button></td>
     </tr>`).join('')}</tbody>`;
 
