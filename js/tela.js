@@ -533,6 +533,36 @@ $('#exemplo').addEventListener('click', carregarExemplo);
 $('#gerar').addEventListener('click', gerar);
 $('#resultado').addEventListener('cancel', evento => evento.preventDefault());
 $('#fechar-resultado').addEventListener('click', () => $('#resultado').close());
+$('#adicionar-coordenada').addEventListener('click', () => {
+  $('#form-ponto').reset();
+  $('#form-ponto').elements.nome.value = nomeNovo('novo');
+  $('#erro-ponto').textContent = '';
+  $('#dialogo-ponto').showModal();
+});
+$('#cancelar-ponto').addEventListener('click', () => $('#dialogo-ponto').close());
+$('#form-ponto').addEventListener('submit', evento => {
+  evento.preventDefault();
+  const campos = evento.currentTarget.elements;
+  const nome = campos.nome.value;
+  const E = Number(campos.E.value), N = Number(campos.N.value);
+  if (!nome || /[\s;]/.test(nome) || rede.pontos.some(p => p.nome === nome) || !Number.isFinite(E) || !Number.isFinite(N)) {
+    $('#erro-ponto').textContent = textos.interface.ponto_invalido;
+    return;
+  }
+  const ponto = { nome, tipo: campos.tipo.value, usar: true, E, N };
+  if (ponto.tipo === 'apoio') Object.assign(ponto, { sE: 5, sN: 5 });
+  atualizarLatLng(ponto);
+  if (!ponto.latlng || !Number.isFinite(ponto.latlng.lat) || !Number.isFinite(ponto.latlng.lng)) {
+    $('#erro-ponto').textContent = textos.interface.ponto_invalido;
+    return;
+  }
+  snapshot();
+  rede.pontos.push(ponto);
+  redesenhar();
+  persistir();
+  $('#dialogo-ponto').close();
+  mapa.setView([ponto.latlng.lat, ponto.latlng.lng], 17);
+});
 $('#baixar-projeto').addEventListener('click', () => {
   baixar(new Blob([JSON.stringify(rede, null, 2)], { type: 'application/json' }), 'rede-jag3d.json');
 });

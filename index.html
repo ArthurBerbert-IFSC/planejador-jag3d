@@ -43,6 +43,7 @@
       <div class="acoes-projeto">
         <button id="baixar-projeto" type="button" data-t="baixar"></button>
         <button id="abrir-projeto" type="button" data-t="abrir"></button>
+        <button id="adicionar-coordenada" type="button" data-t="adicionar_coordenada"></button>
         <input id="arquivo-projeto" type="file" accept=".json,application/json" hidden>
       </div>
 
@@ -64,6 +65,23 @@
   </footer>
 
   <div id="notificacao" role="status" aria-live="polite"></div>
+  <dialog id="dialogo-ponto" aria-labelledby="titulo-ponto">
+    <h2 id="titulo-ponto" data-t="adicionar_coordenada"></h2>
+    <form id="form-ponto">
+      <label><span data-t="nome"></span> <input name="nome" required></label>
+      <label><span data-t="tipo"></span>
+        <select name="tipo">
+          <option value="novo" data-t="tipo_novo"></option>
+          <option value="apoio" data-t="tipo_apoio"></option>
+        </select>
+      </label>
+      <label><span data-t="e"></span> <input name="E" type="number" step="any" required></label>
+      <label><span data-t="n"></span> <input name="N" type="number" step="any" required></label>
+      <p id="erro-ponto" role="alert"></p>
+      <button type="submit" data-t="adicionar"></button>
+      <button id="cancelar-ponto" type="button" data-t="cancelar"></button>
+    </form>
+  </dialog>
   <dialog id="resultado" aria-labelledby="resultado-titulo">
     <h2 id="resultado-titulo" data-t="resultado_titulo"></h2>
     <p><strong data-t="n_esperado"></strong>: <span id="resultado-n"></span></p>

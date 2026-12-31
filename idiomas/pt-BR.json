@@ -6,7 +6,7 @@
     "apoio": "Ponto de apoio",
     "novo": "Ponto novo",
     "visada": "Visada",
-    "mover": "Mover",
+    "mover": "Mover ponto",
     "apagar": "Apagar",
     "desfazer": "Desfazer",
     "pontos": "Pontos",
@@ -59,6 +59,10 @@
     ,"resultado_titulo": "Arquivos gerados"
     ,"fechar": "Fechar"
     ,"falha_gerar": "Não foi possível gerar os arquivos. Verifique o console para detalhes."
+    ,"adicionar_coordenada": "Adicionar por coordenada"
+    ,"adicionar": "Adicionar"
+    ,"cancelar": "Cancelar"
+    ,"ponto_invalido": "Informe nome único sem espaços ou ponto e vírgula e coordenadas válidas."
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",

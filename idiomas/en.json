@@ -6,7 +6,7 @@
     "apoio": "Control point",
     "novo": "New point",
     "visada": "Sighting",
-    "mover": "Move",
+    "mover": "Move point",
     "apagar": "Delete",
     "desfazer": "Undo",
     "pontos": "Points",
@@ -59,6 +59,10 @@
     ,"resultado_titulo": "Files generated"
     ,"fechar": "Close"
     ,"falha_gerar": "Could not generate the files. Check the console for details."
+    ,"adicionar_coordenada": "Add by coordinates"
+    ,"adicionar": "Add"
+    ,"cancelar": "Cancel"
+    ,"ponto_invalido": "Enter a unique name without spaces or semicolons and valid coordinates."
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",
