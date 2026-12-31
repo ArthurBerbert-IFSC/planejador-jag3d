@@ -48,6 +48,8 @@
     ,"angulo": "Angle"
     ,"distancia": "Distance"
     ,"origem_selecionada": "Station selected: {alvo}. Click the target."
+    ,"mapa_base": "Basemap"
+    ,"mapa_sem": "No basemap"
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",

@@ -9,6 +9,7 @@ let origemVisada = null;
 let marcadores = new Map();
 let linhas = [];
 const camadas = { apoios: true, novos: true, visadas: true, direcoes: true, distancias: true };
+let controleCamadas = null;
 
 const $ = seletor => document.querySelector(seletor);
 const escapeHtml = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +25,8 @@ async function carregarIdioma(codigo) {
   }
   atualizarTabelas();
   atualizarAvisos();
+  if (controleCamadas) mapa.removeControl(controleCamadas);
+  controleCamadas = criarControleCamadas();
 }
 
 function texto(codigo, alvo = '') {
@@ -62,10 +65,72 @@ function ehNumero(valor) {
 }
 
 const mapa = L.map('mapa').setView([-27.5, -48.5], 13);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+const mapaOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
-}).addTo(mapa);
+});
+const mapaEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: 'Tiles &copy; Esri'
+});
+const imagemEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  attribution: 'Tiles &copy; Esri'
+});
+mapaOsm.addTo(mapa);
+
+function criarControleCamadas() {
+  const controle = L.control({ position: 'topright' });
+  controle.onAdd = () => {
+    const painel = L.DomUtil.create('div', 'controle-camadas');
+    L.DomEvent.disableClickPropagation(painel);
+    painel.innerHTML = `
+      <details open>
+        <summary>${textos.interface.mapa_base || 'Mapa base'}</summary>
+        <div class="ramo">
+          <label><input type="radio" name="mapa-base" value="osm" checked> OpenStreetMap</label>
+          <label><input type="radio" name="mapa-base" value="esri"> ESRI - ruas</label>
+          <label><input type="radio" name="mapa-base" value="imagem"> ESRI - imagem</label>
+          <label><input type="radio" name="mapa-base" value="nenhum"> ${textos.interface.mapa_sem || 'Sem mapa'}</label>
+        </div>
+      </details>
+      <details open>
+        <summary>${textos.interface.pontos}</summary>
+        <div class="ramo">
+          <label><input type="checkbox" data-camada="apoios" checked><span class="legenda-ponto legenda-apoio"></span>${textos.interface.apoios_camada}</label>
+          <label><input type="checkbox" data-camada="novos" checked><span class="legenda-ponto legenda-novo"></span>${textos.interface.novos_camada}</label>
+        </div>
+      </details>
+      <details open>
+        <summary>${textos.interface.visadas_tabela}</summary>
+        <div class="ramo">
+          <label><input type="checkbox" data-camada="visadas" checked>${textos.interface.visadas_camada}</label>
+          <label><input type="checkbox" data-camada="direcoes" checked><span class="legenda-direcao"></span>${textos.interface.direcoes_camada}</label>
+          <label><input type="checkbox" data-camada="distancias" checked><span class="legenda-distancia"></span>${textos.interface.distancias_camada}</label>
+        </div>
+      </details>`;
+
+    for (const radio of painel.querySelectorAll('input[name="mapa-base"]')) {
+      radio.addEventListener('change', evento => {
+        for (const fundo of [mapaOsm, mapaEsri, imagemEsri]) mapa.removeLayer(fundo);
+        if (evento.target.value === 'osm') mapaOsm.addTo(mapa);
+        if (evento.target.value === 'esri') mapaEsri.addTo(mapa);
+        if (evento.target.value === 'imagem') imagemEsri.addTo(mapa);
+      });
+    }
+    for (const checkbox of painel.querySelectorAll('[data-camada]')) {
+      checkbox.checked = camadas[checkbox.dataset.camada];
+      checkbox.addEventListener('change', evento => {
+        camadas[evento.target.dataset.camada] = evento.target.checked;
+        redesenhar();
+      });
+    }
+    return painel;
+  };
+  controle.addTo(mapa);
+  return controle;
+}
+
 
 mapa.on('tileerror', () => {
   $('#notificacao').textContent = textos.interface?.mapa_offline || 'The map requires internet.';
@@ -116,11 +181,17 @@ function redesenhar() {
   for (const ponto of rede.pontos) {
     if (!ponto.latlng) continue;
     if ((ponto.tipo === 'apoio' && !camadas.apoios) || (ponto.tipo === 'novo' && !camadas.novos)) continue;
+    const estacao = rede.visadas.some(v => v.estacao === ponto.nome);
+    const alvo = rede.visadas.some(v => v.alvo === ponto.nome);
+    let classePapel = '';
+    if (estacao && alvo) classePapel = 'marcador-ambos';
+    else if (estacao) classePapel = 'marcador-estacao';
+    else if (alvo) classePapel = 'marcador-alvo';
     const marker = L.marker([ponto.latlng.lat, ponto.latlng.lng], {
       draggable: ferramenta === 'mover',
       icon: L.divIcon({
         className: 'marcador',
-        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : ''} ${origemVisada === ponto.nome ? 'marcador-origem' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
+        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : 'marcador-novo'} ${classePapel} ${origemVisada === ponto.nome ? 'marcador-origem' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
         iconSize: [14, 14],
         iconAnchor: [7, 7]
       })
@@ -340,12 +411,23 @@ function baixar(blob, nome) {
 
 async function gerar() {
   try {
-    const arquivos = gerarArquivos(rede, 2);
+    const redeDirecoes = { ...rede, visadas: rede.visadas.filter(v => v.angulo !== false) };
+    const redeDistancias = { ...rede, visadas: rede.visadas.filter(v => v.distancia !== false) };
+    const arquivos = {};
+    const angulos = gerarArquivos(redeDirecoes, 2);
+    const distancias = gerarArquivos(redeDistancias, 2);
+    arquivos['1_pontos_apoio.txt'] = angulos['1_pontos_apoio.txt'];
+    arquivos['2_pontos_novos.txt'] = angulos['2_pontos_novos.txt'];
+    if (redeDirecoes.visadas.length) arquivos['3_direcoes.txt'] = angulos['3_direcoes.txt'];
+    if (redeDistancias.visadas.length) arquivos['4_distancias.txt'] = distancias['4_distancias.txt'];
     const zip = new JSZip();
     for (const [nome, conteudo] of Object.entries(arquivos)) zip.file(nome, conteudo);
     const blob = await zip.generateAsync({ type: 'blob' });
     baixar(blob, 'rede-jag3d-2d.zip');
-    notificar(`${textos.interface.n_esperado}: ${nEsperado(rede, 2)}. ${textos.interface.grau} ${textos.interface.precisao}`);
+    const nMedicoes = rede.pontos.filter(p => p.tipo === 'apoio' && p.usar !== false).length * 2
+      + rede.visadas.filter(v => v.angulo !== false).length
+      + rede.visadas.filter(v => v.distancia !== false).length;
+    notificar(`${textos.interface.n_esperado}: ${nMedicoes}. ${textos.interface.grau} ${textos.interface.precisao}`);
   } catch (erro) {
     notificar(textos.interface.erro_gerar);
   }
