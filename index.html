@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planejador de redes para JAG3D</title>
+  <link rel="stylesheet" href="libs/leaflet.css">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header>
+    <h1 data-t="titulo"></h1>
+    <div class="cabecalho-acoes">
+      <button id="idioma" type="button" title="Português / English">PT</button>
+      <button id="exemplo" type="button" data-t="exemplo"></button>
+    </div>
+  </header>
+
+  <aside class="barra-ferramentas" aria-label="Ferramentas">
+    <strong data-t="ferramentas"></strong>
+    <button class="ferramenta" data-tool="apoio" data-t="apoio"></button>
+    <button class="ferramenta ativa" data-tool="novo" data-t="novo"></button>
+    <button class="ferramenta" data-tool="visada" data-t="visada"></button>
+    <button class="ferramenta" data-tool="mover" data-t="mover"></button>
+    <button class="ferramenta" data-tool="apagar" data-t="apagar"></button>
+    <button id="desfazer" type="button" data-t="desfazer"></button>
+  </aside>
+
+  <main>
+    <section class="mapa-painel">
+      <div class="aviso-planejamento" data-t="planejamento"></div>
+      <div id="mapa"></div>
+    </section>
+
+    <aside class="painel-dados">
+      <div class="linha-projeto">
+        <strong data-t="projeto"></strong>
+        <label><span data-t="fuso"></span>
+          <select id="fuso"></select>
+        </label>
+      </div>
+      <div class="acoes-projeto">
+        <button id="baixar-projeto" type="button" data-t="baixar"></button>
+        <button id="abrir-projeto" type="button" data-t="abrir"></button>
+        <input id="arquivo-projeto" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <section>
+        <h2 data-t="pontos"></h2>
+        <div class="tabela-wrap"><table id="tabela-pontos"></table></div>
+      </section>
+      <section>
+        <h2 data-t="visadas_tabela"></h2>
+        <div class="tabela-wrap"><table id="tabela-visadas"></table></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <button id="gerar" type="button" data-t="gerar"></button>
+    <strong data-t="avisos"></strong>
+    <ul id="lista-avisos"></ul>
+  </footer>
+
+  <div id="notificacao" role="status" aria-live="polite"></div>
+
+  <script src="libs/leaflet.js"></script>
+  <script src="libs/proj4.js"></script>
+  <script src="libs/jszip.min.js"></script>
+  <script type="module" src="js/tela.js"></script>
+</body>
+</html>

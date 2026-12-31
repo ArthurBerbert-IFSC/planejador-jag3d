@@ -1,1 +1,1 @@
-{ "type": "module", "scripts": { "test": "node --test testes/nucleo.test.js" }, "license": "GPL-3.0-or-later", "private": true }
+{ "type": "module", "scripts": { "start": "python -m http.server 8000", "test": "node --test testes/nucleo.test.js" }, "license": "GPL-3.0-or-later", "private": true }

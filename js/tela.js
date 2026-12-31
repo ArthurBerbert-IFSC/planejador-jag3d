@@ -1,0 +1,392 @@
+import { gerarArquivos, nEsperado, validar } from './nucleo.js';
+
+let idioma = localStorage.getItem('planejador-idioma') || 'pt-BR';
+let textos = {};
+const rede = { pontos: [], visadas: [], desniveis: [], fuso: 23 };
+const historico = [];
+let ferramenta = 'novo';
+let origemVisada = null;
+let marcadores = new Map();
+let linhas = [];
+
+const $ = seletor => document.querySelector(seletor);
+const escapeHtml = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function carregarIdioma(codigo) {
+  idioma = codigo;
+  localStorage.setItem('planejador-idioma', codigo);
+  textos = await (await fetch(`idiomas/${codigo}.json`)).json();
+  document.documentElement.lang = codigo;
+  $('#idioma').textContent = codigo === 'pt-BR' ? 'PT' : 'EN';
+  for (const elemento of document.querySelectorAll('[data-t]')) {
+    elemento.textContent = textos.interface[elemento.dataset.t] ?? elemento.dataset.t;
+  }
+  atualizarTabelas();
+  atualizarAvisos();
+}
+
+function texto(codigo, alvo = '') {
+  const modelo = textos.avisos?.[codigo] || codigo;
+  return modelo.replace('{alvo}', alvo);
+}
+
+function configurarProj4() {
+  if (!window.proj4) return;
+  for (let zona = 18; zona <= 25; zona++) {
+    proj4.defs(`EPSG:${31960 + zona}`, `+proj=utm +zone=${zona} +south +ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs`);
+  }
+  proj4.defs('EPSG:4326', '+proj=longlat +datum=WGS84 +no_defs');
+}
+
+function epsg() {
+  const zona = Number(rede.fuso);
+  return `EPSG:${31960 + zona}`;
+}
+
+function atualizarUTM(ponto) {
+  if (!ponto.latlng || !window.proj4) return;
+  const [E, N] = proj4('EPSG:4326', epsg(), [ponto.latlng.lng, ponto.latlng.lat]);
+  ponto.E = Number(E.toFixed(3));
+  ponto.N = Number(N.toFixed(3));
+}
+
+function atualizarLatLng(ponto) {
+  if (!ehNumero(ponto.E) || !ehNumero(ponto.N) || !window.proj4) return;
+  const [lng, lat] = proj4(epsg(), 'EPSG:4326', [ponto.E, ponto.N]);
+  ponto.latlng = { lat, lng };
+}
+
+function ehNumero(valor) {
+  return typeof valor === 'number' && Number.isFinite(valor);
+}
+
+const mapa = L.map('mapa').setView([-27.5, -48.5], 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+}).addTo(mapa);
+
+mapa.on('tileerror', () => {
+  $('#notificacao').textContent = textos.interface?.mapa_offline || 'The map requires internet.';
+  $('#notificacao').style.display = 'block';
+});
+
+function nomeNovo(tipo) {
+  const prefixo = tipo === 'apoio' ? 'A' : 'P';
+  let indice = 1;
+  while (rede.pontos.some(p => p.nome === `${prefixo}${indice}`)) indice++;
+  return `${prefixo}${indice}`;
+}
+
+function snapshot() {
+  historico.push(JSON.stringify(rede));
+  if (historico.length > 50) historico.shift();
+}
+
+function restaurarRede(dados) {
+  rede.pontos = dados.pontos?.map(p => ({ ...p, usar: p.usar !== false })) || [];
+  rede.visadas = dados.visadas || [];
+  rede.desniveis = dados.desniveis || [];
+  rede.fuso = dados.fuso || 23;
+  atualizarTodasAsCoordenadas();
+  $('#fuso').value = String(rede.fuso);
+  redesenhar();
+  persistir();
+}
+
+function atualizarTodasAsCoordenadas() {
+  for (const ponto of rede.pontos) {
+    if (ponto.latlng) atualizarUTM(ponto);
+    else if (ehNumero(ponto.E) && ehNumero(ponto.N)) atualizarLatLng(ponto);
+  }
+}
+
+function persistir() {
+  localStorage.setItem('planejador-rede', JSON.stringify(rede));
+  atualizarAvisos();
+}
+
+function redesenhar() {
+  for (const marker of marcadores.values()) mapa.removeLayer(marker);
+  marcadores.clear();
+  for (const linha of linhas) mapa.removeLayer(linha);
+  linhas = [];
+
+  for (const ponto of rede.pontos) {
+    if (!ponto.latlng) continue;
+    const marker = L.marker([ponto.latlng.lat, ponto.latlng.lng], {
+      draggable: ferramenta === 'mover',
+      icon: L.divIcon({
+        className: 'marcador',
+        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      })
+    }).addTo(mapa).bindTooltip(ponto.nome);
+
+    marker.on('dragstart', snapshot);
+    marker.on('dragend', evento => {
+      const posicao = evento.target.getLatLng();
+      ponto.latlng = { lat: posicao.lat, lng: posicao.lng };
+      atualizarUTM(ponto);
+      redesenhar();
+      atualizarTabelas();
+      persistir();
+    });
+    marker.on('click', evento => {
+      L.DomEvent.stopPropagation(evento);
+      tratarCliquePonto(ponto);
+    });
+    marcadores.set(ponto.nome, marker);
+  }
+
+  for (const visada of rede.visadas) {
+    const estacao = rede.pontos.find(p => p.nome === visada.estacao);
+    const alvo = rede.pontos.find(p => p.nome === visada.alvo);
+    if (!estacao?.latlng || !alvo?.latlng) continue;
+    const linha = L.polyline([
+      [estacao.latlng.lat, estacao.latlng.lng],
+      [alvo.latlng.lat, alvo.latlng.lng]
+    ], { color: '#315d42', weight: 2, opacity: 0.8 }).addTo(mapa);
+    linhas.push(linha);
+  }
+  atualizarTabelas();
+  atualizarAvisos();
+}
+
+function tratarCliquePonto(ponto) {
+  if (ferramenta === 'visada') {
+    if (!origemVisada) {
+      origemVisada = ponto.nome;
+      notificar(textos.interface.visada_fim);
+      return;
+    }
+    if (origemVisada === ponto.nome) return;
+    snapshot();
+    const repetida = rede.visadas.some(v => v.estacao === origemVisada && v.alvo === ponto.nome);
+    if (!repetida) rede.visadas.push({ estacao: origemVisada, alvo: ponto.nome, hi: 0, hp: 0 });
+    origemVisada = null;
+    redesenhar();
+    persistir();
+  } else if (ferramenta === 'apagar') {
+    snapshot();
+    rede.pontos = rede.pontos.filter(p => p.nome !== ponto.nome);
+    rede.visadas = rede.visadas.filter(v => v.estacao !== ponto.nome && v.alvo !== ponto.nome);
+    redesenhar();
+    persistir();
+  }
+}
+
+mapa.on('click', evento => {
+  if (ferramenta !== 'apoio' && ferramenta !== 'novo') return;
+  snapshot();
+  const ponto = {
+    nome: nomeNovo(ferramenta),
+    tipo: ferramenta,
+    usar: true,
+    latlng: { lat: evento.latlng.lat, lng: evento.latlng.lng },
+    sE: ferramenta === 'apoio' ? 5 : undefined,
+    sN: ferramenta === 'apoio' ? 5 : undefined,
+    sH: 5
+  };
+  atualizarUTM(ponto);
+  rede.pontos.push(ponto);
+  if (rede.pontos.length === 1) {
+    const zona = Math.max(18, Math.min(25, Math.floor((ponto.latlng.lng + 180) / 6) + 1));
+    rede.fuso = zona;
+    $('#fuso').value = String(zona);
+  }
+  atualizarTodasAsCoordenadas();
+  redesenhar();
+  persistir();
+});
+
+function atualizarTabelas() {
+  const p = textos.interface;
+  const tabelaPontos = $('#tabela-pontos');
+  tabelaPontos.innerHTML = `<thead><tr>
+    <th>${p.nome}</th><th>${p.tipo}</th><th>${p.usar}</th>
+    <th>${p.e}</th><th>${p.n}</th><th>${p.se}</th><th>${p.sn}</th>
+  </tr></thead><tbody>${rede.pontos.map((ponto, indice) => `
+    <tr>
+      <td><input data-ponto="${indice}" data-campo="nome" value="${escapeHtml(ponto.nome)}"></td>
+      <td><select data-ponto="${indice}" data-campo="tipo">
+        <option value="apoio" ${ponto.tipo === 'apoio' ? 'selected' : ''}>${p.apoio}</option>
+        <option value="novo" ${ponto.tipo === 'novo' ? 'selected' : ''}>${p.novo}</option>
+      </select></td>
+      <td><input data-ponto="${indice}" data-campo="usar" type="checkbox" ${ponto.usar !== false ? 'checked' : ''}></td>
+      <td><input data-ponto="${indice}" data-campo="E" type="number" step="0.001" value="${ponto.E ?? ''}"></td>
+      <td><input data-ponto="${indice}" data-campo="N" type="number" step="0.001" value="${ponto.N ?? ''}"></td>
+      <td><input data-ponto="${indice}" data-campo="sE" type="number" step="0.1" value="${ponto.sE ?? ''}"></td>
+      <td><input data-ponto="${indice}" data-campo="sN" type="number" step="0.1" value="${ponto.sN ?? ''}"></td>
+    </tr>`).join('')}</tbody>`;
+
+  tabelaPontos.querySelectorAll('input,select').forEach(campo => campo.addEventListener('change', evento => {
+    snapshot();
+    const indice = Number(evento.target.dataset.ponto);
+    const nomeCampo = evento.target.dataset.campo;
+    const ponto = rede.pontos[indice];
+    if (nomeCampo === 'usar') ponto.usar = evento.target.checked;
+    else if (['E', 'N', 'sE', 'sN'].includes(nomeCampo)) ponto[nomeCampo] = evento.target.value === '' ? undefined : Number(evento.target.value);
+    else {
+      const nomeAnterior = ponto.nome;
+      ponto[nomeCampo] = evento.target.value;
+      if (nomeCampo === 'nome') {
+        for (const visada of rede.visadas) {
+          if (visada.estacao === nomeAnterior) visada.estacao = ponto.nome;
+          if (visada.alvo === nomeAnterior) visada.alvo = ponto.nome;
+        }
+      }
+    }
+    if (nomeCampo === 'E' || nomeCampo === 'N') atualizarLatLng(ponto);
+    redesenhar();
+    persistir();
+  }));
+
+  const opcoes = rede.pontos.map(ponto => `<option value="${escapeHtml(ponto.nome)}">${escapeHtml(ponto.nome)}</option>`).join('');
+  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
+    <tr>
+      <td><select data-visada="${indice}" data-campo="estacao">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.estacao ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
+      <td><select data-visada="${indice}" data-campo="alvo">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.alvo ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
+    </tr>`).join('')}</tbody>`;
+
+  $('#tabela-visadas').querySelectorAll('select').forEach(campo => campo.addEventListener('change', evento => {
+    snapshot();
+    rede.visadas[Number(evento.target.dataset.visada)][evento.target.dataset.campo] = evento.target.value;
+    redesenhar();
+    persistir();
+  }));
+}
+
+function atualizarAvisos() {
+  const lista = $('#lista-avisos');
+  if (!lista) return;
+  lista.innerHTML = '';
+  for (const aviso of validar(rede, 2)) {
+    const item = document.createElement('li');
+    item.className = aviso.nivel;
+    item.textContent = texto(aviso.codigo, aviso.alvo);
+    item.addEventListener('click', () => {
+      const ponto = rede.pontos.find(p => p.nome === aviso.alvo);
+      if (ponto?.latlng) mapa.flyTo([ponto.latlng.lat, ponto.latlng.lng], Math.max(mapa.getZoom(), 16));
+    });
+    lista.appendChild(item);
+  }
+  if (!lista.children.length) {
+    const item = document.createElement('li');
+    item.textContent = textos.interface?.sem_erros || '';
+    lista.appendChild(item);
+  }
+}
+
+function notificar(mensagem) {
+  $('#notificacao').textContent = mensagem;
+  $('#notificacao').style.display = 'block';
+  clearTimeout(notificar.timeout);
+  notificar.timeout = setTimeout(() => $('#notificacao').style.display = 'none', 2600);
+}
+
+function configurarFuso() {
+  const select = $('#fuso');
+  select.innerHTML = '';
+  for (let zona = 18; zona <= 25; zona++) {
+    const option = document.createElement('option');
+    option.value = String(zona);
+    option.textContent = String(zona);
+    select.appendChild(option);
+  }
+  select.value = String(rede.fuso);
+  select.addEventListener('change', () => {
+    snapshot();
+    rede.fuso = Number(select.value);
+    atualizarTodasAsCoordenadas();
+    redesenhar();
+    persistir();
+  });
+}
+
+function baixar(blob, nome) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function gerar() {
+  try {
+    const arquivos = gerarArquivos(rede, 2);
+    const zip = new JSZip();
+    for (const [nome, conteudo] of Object.entries(arquivos)) zip.file(nome, conteudo);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    baixar(blob, 'rede-jag3d-2d.zip');
+    notificar(`${textos.interface.n_esperado}: ${nEsperado(rede, 2)}. ${textos.interface.grau} ${textos.interface.precisao}`);
+  } catch (erro) {
+    notificar(textos.interface.erro_gerar);
+  }
+}
+
+function carregarExemplo() {
+  snapshot();
+  restaurarRede({
+    fuso: 23,
+    pontos: [
+      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5000, lng: -48.5000 }, E: 0, N: 0, sE: 5, sN: 5 },
+      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5010, lng: -48.4950 }, E: 0, N: 0, sE: 5, sN: 5 },
+      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.4980, lng: -48.4970 }, E: 0, N: 0 },
+      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.4970, lng: -48.5030 }, E: 0, N: 0 }
+    ],
+    visadas: [
+      { estacao: 'A1', alvo: 'P1', hi: 0, hp: 0 },
+      { estacao: 'A1', alvo: 'P2', hi: 0, hp: 0 },
+      { estacao: 'A2', alvo: 'P1', hi: 0, hp: 0 },
+      { estacao: 'A2', alvo: 'P2', hi: 0, hp: 0 }
+    ]
+  });
+  mapa.setView([-27.499, -48.499], 14);
+}
+
+for (const botao of document.querySelectorAll('[data-tool]')) {
+  botao.addEventListener('click', () => {
+    ferramenta = botao.dataset.tool;
+    origemVisada = null;
+    for (const item of document.querySelectorAll('[data-tool]')) item.classList.toggle('ativa', item === botao);
+    redesenhar();
+  });
+}
+
+$('#desfazer').addEventListener('click', () => {
+  const anterior = historico.pop();
+  if (!anterior) return;
+  restaurarRede(JSON.parse(anterior));
+});
+$('#idioma').addEventListener('click', () => carregarIdioma(idioma === 'pt-BR' ? 'en' : 'pt-BR'));
+$('#exemplo').addEventListener('click', carregarExemplo);
+$('#gerar').addEventListener('click', gerar);
+$('#baixar-projeto').addEventListener('click', () => {
+  baixar(new Blob([JSON.stringify(rede, null, 2)], { type: 'application/json' }), 'rede-jag3d.json');
+});
+$('#abrir-projeto').addEventListener('click', () => $('#arquivo-projeto').click());
+$('#arquivo-projeto').addEventListener('change', async evento => {
+  const arquivo = evento.target.files[0];
+  if (!arquivo) return;
+  try {
+    const dados = JSON.parse(await arquivo.text());
+    if (!Array.isArray(dados.pontos) || !Array.isArray(dados.visadas)) throw new Error();
+    snapshot();
+    restaurarRede(dados);
+  } catch {
+    notificar(textos.interface.arquivo_invalido);
+  }
+  evento.target.value = '';
+});
+
+configurarProj4();
+configurarFuso();
+await carregarIdioma(idioma);
+
+const salvo = localStorage.getItem('planejador-rede');
+if (salvo) {
+  try { restaurarRede(JSON.parse(salvo)); } catch {}
+}
