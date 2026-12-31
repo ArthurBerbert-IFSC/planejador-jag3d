@@ -25,7 +25,7 @@
     "sn": "σN (mm)",
     "estacao": "Station",
     "alvo": "Target",
-    "mapa_offline": "The map requires internet.",
+    "mapa_offline": "The basemap could not be loaded. Check your connection or choose another basemap.",
     "visada_inicio": "Click the station.",
     "visada_fim": "Now click the target.",
     "n_esperado": "Expected n",

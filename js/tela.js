@@ -76,6 +76,11 @@ const imagemEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/serv
   maxZoom: 19,
   attribution: 'Tiles &copy; Esri'
 });
+for (const fundo of [mapaOsm, mapaEsri, imagemEsri]) {
+  fundo.on('tileerror', () => {
+    if (mapa.hasLayer(fundo)) notificar(textos.interface?.mapa_offline || 'The basemap failed to load.');
+  });
+}
 mapaOsm.addTo(mapa);
 
 function criarControleCamadas() {
@@ -133,11 +138,6 @@ function criarControleCamadas() {
   return controle;
 }
 
-
-mapa.on('tileerror', () => {
-  $('#notificacao').textContent = textos.interface?.mapa_offline || 'The map requires internet.';
-  $('#notificacao').style.display = 'block';
-});
 
 function nomeNovo(tipo) {
   const prefixo = tipo === 'apoio' ? 'A' : 'P';

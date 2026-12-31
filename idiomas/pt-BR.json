@@ -25,7 +25,7 @@
     "sn": "σN (mm)",
     "estacao": "Estação",
     "alvo": "Alvo",
-    "mapa_offline": "O mapa precisa de internet.",
+    "mapa_offline": "Não foi possível carregar o mapa base. Verifique a conexão ou escolha outro fundo.",
     "visada_inicio": "Clique na estação.",
     "visada_fim": "Agora clique no alvo.",
     "n_esperado": "n esperado",
