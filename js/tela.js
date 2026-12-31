@@ -96,7 +96,7 @@ function criarControleCamadas() {
     const painel = L.DomUtil.create('div', 'controle-camadas');
     L.DomEvent.disableClickPropagation(painel);
     painel.innerHTML = `
-      <details open>
+      <details>
       <summary data-t="camadas"></summary>
       <details open>
         <summary data-t="mapa_base"></summary>
@@ -247,29 +247,14 @@ function redesenhar() {
     const estacao = rede.pontos.find(p => p.nome === visada.estacao);
     const alvo = rede.pontos.find(p => p.nome === visada.alvo);
     if (!estacao?.latlng || !alvo?.latlng) continue;
-    if (camadas.visadas || camadas.direcoes || camadas.distancias) {
-      if (camadas.visadas) {
-        const linha = L.polyline([
-          [estacao.latlng.lat, estacao.latlng.lng],
-          [alvo.latlng.lat, alvo.latlng.lng]
-        ], { color: '#777f78', weight: 2, opacity: 0.55 }).addTo(mapa);
-        registrarLinha(linha, visada);
-      }
-      if (camadas.direcoes && visada.angulo !== false) {
-        const linha = L.polyline([
-          [estacao.latlng.lat, estacao.latlng.lng],
-          [alvo.latlng.lat, alvo.latlng.lng]
-        ], { color: '#7257a3', weight: 4, opacity: 0.9 }).addTo(mapa);
-        registrarLinha(linha, visada);
-      }
-      if (camadas.distancias && visada.distancia !== false) {
-        const linha = L.polyline([
-          [estacao.latlng.lat, estacao.latlng.lng],
-          [alvo.latlng.lat, alvo.latlng.lng]
-        ], { color: '#bd6d16', weight: 3, opacity: 0.95, dashArray: '10 7' }).addTo(mapa);
-        registrarLinha(linha, visada);
-      }
-    }
+    const direcao = camadas.direcoes && visada.angulo !== false;
+    const distancia = camadas.distancias && visada.distancia !== false;
+    if (!camadas.visadas || (!direcao && !distancia)) continue;
+    const linha = L.polyline([
+      [estacao.latlng.lat, estacao.latlng.lng],
+      [alvo.latlng.lat, alvo.latlng.lng]
+    ], { color: direcao ? '#7257a3' : '#bd6d16', weight: 2, opacity: 0.9, dashArray: distancia ? '8 5' : null }).addTo(mapa);
+    registrarLinha(linha, visada);
   }
   atualizarTabelas();
   atualizarAvisos();
