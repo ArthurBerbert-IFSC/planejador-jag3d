@@ -2,7 +2,7 @@ import { gerarArquivos, nEsperado, validar } from './nucleo.js';
 
 let idioma = localStorage.getItem('planejador-idioma') || 'pt-BR';
 let textos = {};
-const rede = { pontos: [], visadas: [], desniveis: [], fuso: 23 };
+const rede = { pontos: [], visadas: [], desniveis: [], fuso: 22 };
 const historico = [];
 let ferramenta = 'mao';
 let origemVisada = null;
@@ -155,7 +155,7 @@ function restaurarRede(dados) {
   rede.pontos = dados.pontos?.map(p => ({ ...p, usar: p.usar !== false })) || [];
   rede.visadas = dados.visadas || [];
   rede.desniveis = dados.desniveis || [];
-  rede.fuso = dados.fuso || 23;
+  rede.fuso = dados.fuso ?? 22;
   atualizarTodasAsCoordenadas();
   $('#fuso').value = String(rede.fuso);
   redesenhar();
@@ -164,8 +164,8 @@ function restaurarRede(dados) {
 
 function atualizarTodasAsCoordenadas() {
   for (const ponto of rede.pontos) {
-    if (ponto.latlng) atualizarUTM(ponto);
-    else if (ehNumero(ponto.E) && ehNumero(ponto.N)) atualizarLatLng(ponto);
+    if (ehNumero(ponto.E) && ehNumero(ponto.N)) atualizarLatLng(ponto);
+    else if (ponto.latlng) atualizarUTM(ponto);
   }
 }
 
@@ -285,12 +285,6 @@ mapa.on('click', evento => {
   };
   atualizarUTM(ponto);
   rede.pontos.push(ponto);
-  if (rede.pontos.length === 1) {
-    const zona = Math.max(18, Math.min(25, Math.floor((ponto.latlng.lng + 180) / 6) + 1));
-    rede.fuso = zona;
-    $('#fuso').value = String(zona);
-  }
-  atualizarTodasAsCoordenadas();
   redesenhar();
   persistir();
 });
@@ -438,12 +432,12 @@ async function gerar() {
 function carregarExemplo() {
   snapshot();
   restaurarRede({
-    fuso: 23,
+    fuso: 22,
     pontos: [
-      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5942, lng: -48.5433 }, E: 0, N: 0, sE: 5, sN: 5 },
-      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5944, lng: -48.5428 }, E: 0, N: 0, sE: 5, sN: 5 },
-      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.5939, lng: -48.5429 }, E: 0, N: 0 },
-      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.5938, lng: -48.5435 }, E: 0, N: 0 }
+      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5942, lng: -48.5433 }, sE: 5, sN: 5 },
+      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5944, lng: -48.5428 }, sE: 5, sN: 5 },
+      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.5939, lng: -48.5429 } },
+      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.5938, lng: -48.5435 } }
     ],
     visadas: [
       { estacao: 'A1', alvo: 'P1', hi: 0, hp: 0 },

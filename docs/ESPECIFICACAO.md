@@ -29,7 +29,7 @@ Estação ou alvo não é um tipo fixo: é estação quem origina uma visada.
 
 **Desnível (1D):** ponto de ré, ponto de vante, comprimento do lance (m).
 
-**Coordenadas:** o mapa trabalha em latitude/longitude. O programa guarda E/N em SIRGAS 2000 / UTM, com fuso escolhido pela posição do primeiro ponto (sul: EPSG 31978 a 31985, fusos 18 a 25), e deixa o usuário trocar. Usar proj4js. Em 1D e 3D o usuário digita H; o mapa não fornece altitude.
+**Coordenadas:** o mapa trabalha em latitude/longitude. O programa guarda E/N em SIRGAS 2000 / UTM (sul: EPSG 31978 a 31985, fusos 18 a 25), com fuso 22 por padrão. Ao trocar de fuso, preserva E/N e recalcula a posição no mapa; ao clicar ou mover um ponto no mapa, calcula E/N no fuso selecionado. Usar proj4js. Em 1D e 3D o usuário digita H; o mapa não fornece altitude.
 
 ## 4. Cálculo das leituras
 dE = E(alvo) − E(estação), idem dN e dH.
