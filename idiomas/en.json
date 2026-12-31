@@ -1,0 +1,19 @@
+{
+  "avisos": {
+    "ponto_sem_nome": "A point has no name.",
+    "nome_com_espaco": "{alvo}: the name must not contain spaces or semicolons.",
+    "nome_repetido": "{alvo}: duplicate name.",
+    "falta_coordenada": "{alvo}: missing coordinate.",
+    "falta_incerteza": "{alvo}: control point without uncertainty.",
+    "ponto_inexistente": "{alvo}: one of the points is not in the list.",
+    "estacao_igual_alvo": "{alvo}: station and target are the same point.",
+    "visada_repetida": "{alvo}: duplicate sighting.",
+    "lance_curto": "{alvo}: enter the length of the levelling line (1 m or more).",
+    "pontos_coincidentes": "{alvo}: both points are at the same position.",
+    "visada_curta": "{alvo}: sighting shorter than 10 m. Centring errors weigh heavily.",
+    "ponto_sem_visada": "{alvo}: no sighting uses this point.",
+    "visto_por_uma_estacao": "{alvo}: seen from one station only. Nothing checks this measurement.",
+    "estacao_com_uma_visada": "{alvo}: station with a single sighting.",
+    "poucos_apoios": "The network has too few control points."
+  }
+}

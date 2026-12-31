@@ -1,0 +1,19 @@
+{
+  "avisos": {
+    "ponto_sem_nome": "Há um ponto sem nome.",
+    "nome_com_espaco": "{alvo}: o nome não pode ter espaço nem ponto e vírgula.",
+    "nome_repetido": "{alvo}: nome repetido.",
+    "falta_coordenada": "{alvo}: falta coordenada.",
+    "falta_incerteza": "{alvo}: ponto de apoio sem incerteza.",
+    "ponto_inexistente": "{alvo}: um dos pontos não existe na lista.",
+    "estacao_igual_alvo": "{alvo}: a estação visa ela mesma.",
+    "visada_repetida": "{alvo}: visada repetida.",
+    "lance_curto": "{alvo}: informe o comprimento do lance (1 m ou mais).",
+    "pontos_coincidentes": "{alvo}: os dois pontos estão no mesmo lugar.",
+    "visada_curta": "{alvo}: visada com menos de 10 m. O erro de centragem pesa muito.",
+    "ponto_sem_visada": "{alvo}: nenhuma visada usa este ponto.",
+    "visto_por_uma_estacao": "{alvo}: só uma estação vê este ponto. Ninguém confere a medida.",
+    "estacao_com_uma_visada": "{alvo}: estação com uma só visada.",
+    "poucos_apoios": "A rede tem poucos pontos de apoio."
+  }
+}
