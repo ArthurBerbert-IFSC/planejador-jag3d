@@ -25,6 +25,21 @@ const confere = (arq, extras) => {
 
 test('rascunho do tutorial: arquivos iguais e n = 98', () => { const r = mel(false); confere(gerarArquivos(r, 2), false); assert.equal(nEsperado(r, 2), 98); });
 test('com as estações C e I: n = 110', () => { const r = mel(true); confere(gerarArquivos(r, 2), true); assert.equal(nEsperado(r, 2), 110); });
+test('n conta somente medições selecionadas entre pontos ativos', () => {
+  const r = mel(false);
+  assert.equal(nEsperado(r, 2), 98);
+  const ativa = r.visadas.find(v => r.pontos.find(p => p.nome === v.estacao)?.usar && r.pontos.find(p => p.nome === v.alvo)?.usar);
+  ativa.angulo = false;
+  assert.equal(nEsperado(r, 2), 97);
+  ativa.distancia = false;
+  assert.equal(nEsperado(r, 2), 96);
+  r.pontos.find(p => p.nome === ativa.estacao).usar = false;
+  const ativos = new Set(r.pontos.filter(p => p.usar).map(p => p.nome));
+  const esperado = 2 * r.pontos.filter(p => p.usar && p.tipo === 'apoio').length + r.visadas
+    .filter(v => ativos.has(v.estacao) && ativos.has(v.alvo))
+    .reduce((n, v) => n + (v.angulo !== false) + (v.distancia !== false), 0);
+  assert.equal(nEsperado(r, 2), esperado);
+});
 test('avisa que PR4 e PR5 só são vistos por uma estação', () => {
   const so = r => validar(r, 2).filter(a => a.codigo === 'visto_por_uma_estacao').map(a => a.alvo);
   assert.ok(['PR4', 'PR5'].every(p => so(mel(false)).includes(p)));

@@ -89,7 +89,9 @@ export function validar(rede, dim) {
 /** Quantas informações o JAG3D deve mostrar em "Global adjustment". */
 export function nEsperado(rede, dim) {
   const apoios = [...ativos(rede).values()].filter(p => p.tipo === 'apoio').length;
-  return dim * apoios + (dim === 1 ? calcularDesniveis(rede).length : dim * calcularVisadas(rede).length);
+  if (dim === 1) return apoios + calcularDesniveis(rede).length;
+  return dim * apoios + calcularVisadas(rede).reduce((total, v) =>
+    total + (v.angulo !== false ? 1 : 0) + (v.distancia !== false ? dim - 1 : 0), 0);
 }
 
 /** Devolve { 'arquivo.txt': conteúdo }. Lança erro se validar() acusar algum erro. */

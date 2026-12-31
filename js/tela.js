@@ -420,10 +420,7 @@ async function gerar() {
     for (const [nome, conteudo] of Object.entries(arquivos)) zip.file(nome, conteudo);
     const blob = await zip.generateAsync({ type: 'blob' });
     baixar(blob, 'rede-jag3d-2d.zip');
-    const nMedicoes = rede.pontos.filter(p => p.tipo === 'apoio' && p.usar !== false).length * 2
-      + rede.visadas.filter(v => v.angulo !== false).length
-      + rede.visadas.filter(v => v.distancia !== false).length;
-    notificar(`${textos.interface.n_esperado}: ${nMedicoes}. ${textos.interface.grau} ${textos.interface.precisao}`);
+    notificar(`${textos.interface.n_esperado}: ${nEsperado(rede, 2)}. ${textos.interface.grau} ${textos.interface.precisao}`);
   } catch (erro) {
     notificar(textos.interface.erro_gerar);
   }
