@@ -34,13 +34,9 @@ th, td { border-bottom: 1px solid #dde3de; padding: 4px; text-align: left; }
 th { position: sticky; top: 0; background: #edf2ee; z-index: 1; }
 td input, td select { width: 100%; min-width: 62px; border: 1px solid transparent; background: transparent; }
 td input:focus, td select:focus { border-color: var(--verde); background: white; }
-.marcador-ponto { width: 16px; height: 16px; border: 2px solid white; background: #2c6da4; box-shadow: 0 1px 4px #0008; transform: rotate(45deg); }
-.marcador-apoio { border-radius: 1px; background: #a93434; }
-.marcador-novo { border-radius: 50%; background: #2c6da4; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.marcador-estacao { border-radius: 2px; background: #7257a3; }
-.marcador-alvo { border-radius: 50% 50% 50% 0; background: #d48b16; }
-.marcador-ambos { border-radius: 50%; background: conic-gradient(#7257a3 0 50%, #d48b16 50% 100%); }
-.marcador-origem { width: 20px; height: 20px; margin: -3px 0 0 -3px; outline: 4px solid #ffd54a; outline-offset: 2px; box-shadow: 0 0 10px 5px #ffd54a; animation: pulsar-origem 1s ease-in-out infinite alternate; }
+.simbolo-ponto { display: block; width: 24px; height: 24px; flex: 0 0 24px; filter: drop-shadow(0 1px 2px #0008); }
+.marcador-ponto { width: 24px; height: 24px; }
+.marcador-origem { border-radius: 50%; outline: 3px solid #ffd54a; box-shadow: 0 0 10px 4px #ffd54a; animation: pulsar-origem 1s ease-in-out infinite alternate; }
 @keyframes pulsar-origem { from { transform: scale(1); } to { transform: scale(1.18); } }
 footer { height: 138px; overflow: auto; padding: 10px 14px; background: #fafcfb; border-top: 1px solid var(--borda); }
 footer > button { float: right; margin-left: 10px; background: var(--verde); color: white; border-color: var(--verde); }
@@ -56,9 +52,7 @@ footer > button { float: right; margin-left: 10px; background: var(--verde); col
 .controle-camadas summary { padding: 8px 10px; cursor: pointer; font-weight: bold; }
 .controle-camadas .ramo { padding: 3px 10px 8px 24px; }
 .controle-camadas label { display: flex; align-items: center; gap: 7px; min-height: 27px; cursor: pointer; }
-.controle-camadas .legenda-ponto { display: inline-block; width: 14px; height: 14px; border: 2px solid white; box-shadow: 0 0 0 1px currentColor; }
-.controle-camadas .legenda-apoio { color: #a93434; background: #a93434; }
-.controle-camadas .legenda-novo { color: #2c6da4; background: #2c6da4; border-radius: 50%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.controle-camadas .simbolo-ponto { width: 18px; height: 18px; flex-basis: 18px; }
 .controle-camadas .legenda-direcao { height: 4px; width: 22px; background: #7257a3; }
 .controle-camadas .legenda-distancia { height: 4px; width: 22px; background: repeating-linear-gradient(90deg,#bd6d16 0 7px,transparent 7px 10px); }
 

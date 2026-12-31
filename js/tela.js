@@ -14,6 +14,13 @@ let controleCamadas = null;
 const $ = seletor => document.querySelector(seletor);
 const escapeHtml = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function simboloPonto(tipo, estacao = false) {
+  const forma = tipo === 'apoio'
+    ? '<rect x="5" y="5" width="14" height="14" fill="#a93434" stroke="white" stroke-width="2"/>'
+    : '<path d="M12 3 L21 20 H3 Z" fill="#2c6da4" stroke="white" stroke-width="2"/>';
+  return `<svg class="simbolo-ponto" viewBox="0 0 24 24" aria-hidden="true">${estacao ? '<circle cx="12" cy="12" r="11" fill="none" stroke="#111" stroke-width="2"/>' : ''}${forma}</svg>`;
+}
+
 async function carregarIdioma(codigo) {
   idioma = codigo;
   localStorage.setItem('planejador-idioma', codigo);
@@ -103,8 +110,8 @@ function criarControleCamadas() {
       <details open>
         <summary data-t="pontos"></summary>
         <div class="ramo">
-          <label><input type="checkbox" data-camada="apoios" checked><span class="legenda-ponto legenda-apoio"></span><span data-t="apoios_camada"></span></label>
-          <label><input type="checkbox" data-camada="novos" checked><span class="legenda-ponto legenda-novo"></span><span data-t="novos_camada"></span></label>
+          <label><input type="checkbox" data-camada="apoios" checked>${simboloPonto('apoio')}<span data-t="apoios_camada"></span></label>
+          <label><input type="checkbox" data-camada="novos" checked>${simboloPonto('novo')}<span data-t="novos_camada"></span></label>
         </div>
       </details>
       <details open>
@@ -210,20 +217,15 @@ function redesenhar() {
     if (!ponto.latlng) continue;
     if ((ponto.tipo === 'apoio' && !camadas.apoios) || (ponto.tipo === 'novo' && !camadas.novos)) continue;
     const estacao = rede.visadas.some(v => v.estacao === ponto.nome);
-    const alvo = rede.visadas.some(v => v.alvo === ponto.nome);
-    let classePapel = '';
-    if (estacao && alvo) classePapel = 'marcador-ambos';
-    else if (estacao) classePapel = 'marcador-estacao';
-    else if (alvo) classePapel = 'marcador-alvo';
     const marker = L.marker([ponto.latlng.lat, ponto.latlng.lng], {
       draggable: ferramenta === 'mover',
       icon: L.divIcon({
         className: 'marcador',
-        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : 'marcador-novo'} ${classePapel} ${origemVisada === ponto.nome ? 'marcador-origem' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
-        iconSize: [14, 14],
-        iconAnchor: [7, 7]
+        html: `<div class="marcador-ponto ${origemVisada === ponto.nome ? 'marcador-origem' : ''}">${simboloPonto(ponto.tipo, estacao)}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
       })
-    }).addTo(mapa).bindTooltip(ponto.nome);
+    }).addTo(mapa).bindTooltip(escapeHtml(ponto.nome), { permanent: true, direction: 'right', offset: [10, 0] });
 
     marker.on('dragstart', snapshot);
     marker.on('dragend', evento => {
