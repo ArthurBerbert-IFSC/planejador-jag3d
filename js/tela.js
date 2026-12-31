@@ -20,13 +20,12 @@ async function carregarIdioma(codigo) {
   textos = await (await fetch(`idiomas/${codigo}.json`)).json();
   document.documentElement.lang = codigo;
   $('#idioma').textContent = codigo === 'pt-BR' ? 'PT' : 'EN';
+  if (!controleCamadas) controleCamadas = criarControleCamadas();
   for (const elemento of document.querySelectorAll('[data-t]')) {
     elemento.textContent = textos.interface[elemento.dataset.t] ?? elemento.dataset.t;
   }
   atualizarTabelas();
   atualizarAvisos();
-  if (controleCamadas) mapa.removeControl(controleCamadas);
-  controleCamadas = criarControleCamadas();
 }
 
 function texto(codigo, alvo = '') {
@@ -64,7 +63,7 @@ function ehNumero(valor) {
   return typeof valor === 'number' && Number.isFinite(valor);
 }
 
-const mapa = L.map('mapa').setView([-27.5, -48.5], 13);
+const mapa = L.map('mapa').setView([-27.59417, -48.54333], 17);
 const mapaOsm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
@@ -86,28 +85,31 @@ function criarControleCamadas() {
     L.DomEvent.disableClickPropagation(painel);
     painel.innerHTML = `
       <details open>
-        <summary>${textos.interface.mapa_base || 'Mapa base'}</summary>
+      <summary data-t="camadas"></summary>
+      <details open>
+        <summary data-t="mapa_base"></summary>
         <div class="ramo">
           <label><input type="radio" name="mapa-base" value="osm" checked> OpenStreetMap</label>
           <label><input type="radio" name="mapa-base" value="esri"> ESRI - ruas</label>
           <label><input type="radio" name="mapa-base" value="imagem"> ESRI - imagem</label>
-          <label><input type="radio" name="mapa-base" value="nenhum"> ${textos.interface.mapa_sem || 'Sem mapa'}</label>
+          <label><input type="radio" name="mapa-base" value="nenhum"> <span data-t="mapa_sem"></span></label>
         </div>
       </details>
       <details open>
-        <summary>${textos.interface.pontos}</summary>
+        <summary data-t="pontos"></summary>
         <div class="ramo">
-          <label><input type="checkbox" data-camada="apoios" checked><span class="legenda-ponto legenda-apoio"></span>${textos.interface.apoios_camada}</label>
-          <label><input type="checkbox" data-camada="novos" checked><span class="legenda-ponto legenda-novo"></span>${textos.interface.novos_camada}</label>
+          <label><input type="checkbox" data-camada="apoios" checked><span class="legenda-ponto legenda-apoio"></span><span data-t="apoios_camada"></span></label>
+          <label><input type="checkbox" data-camada="novos" checked><span class="legenda-ponto legenda-novo"></span><span data-t="novos_camada"></span></label>
         </div>
       </details>
       <details open>
-        <summary>${textos.interface.visadas_tabela}</summary>
+        <summary data-t="visadas_tabela"></summary>
         <div class="ramo">
-          <label><input type="checkbox" data-camada="visadas" checked>${textos.interface.visadas_camada}</label>
-          <label><input type="checkbox" data-camada="direcoes" checked><span class="legenda-direcao"></span>${textos.interface.direcoes_camada}</label>
-          <label><input type="checkbox" data-camada="distancias" checked><span class="legenda-distancia"></span>${textos.interface.distancias_camada}</label>
+          <label><input type="checkbox" data-camada="visadas" checked><span data-t="visadas_camada"></span></label>
+          <label><input type="checkbox" data-camada="direcoes" checked><span class="legenda-direcao"></span><span data-t="direcoes_camada"></span></label>
+          <label><input type="checkbox" data-camada="distancias" checked><span class="legenda-distancia"></span><span data-t="distancias_camada"></span></label>
         </div>
+      </details>
       </details>`;
 
     for (const radio of painel.querySelectorAll('input[name="mapa-base"]')) {
@@ -438,10 +440,10 @@ function carregarExemplo() {
   restaurarRede({
     fuso: 23,
     pontos: [
-      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5000, lng: -48.5000 }, E: 0, N: 0, sE: 5, sN: 5 },
-      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5010, lng: -48.4950 }, E: 0, N: 0, sE: 5, sN: 5 },
-      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.4980, lng: -48.4970 }, E: 0, N: 0 },
-      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.4970, lng: -48.5030 }, E: 0, N: 0 }
+      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5942, lng: -48.5433 }, E: 0, N: 0, sE: 5, sN: 5 },
+      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5944, lng: -48.5428 }, E: 0, N: 0, sE: 5, sN: 5 },
+      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.5939, lng: -48.5429 }, E: 0, N: 0 },
+      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.5938, lng: -48.5435 }, E: 0, N: 0 }
     ],
     visadas: [
       { estacao: 'A1', alvo: 'P1', hi: 0, hp: 0 },
@@ -450,7 +452,7 @@ function carregarExemplo() {
       { estacao: 'A2', alvo: 'P2', hi: 0, hp: 0 }
     ]
   });
-  mapa.setView([-27.499, -48.499], 14);
+  mapa.setView([-27.59417, -48.54333], 17);
 }
 
 for (const botao of document.querySelectorAll('[data-tool]')) {
@@ -458,13 +460,6 @@ for (const botao of document.querySelectorAll('[data-tool]')) {
     ferramenta = botao.dataset.tool;
     origemVisada = null;
     for (const item of document.querySelectorAll('[data-tool]')) item.classList.toggle('ativa', item === botao);
-    redesenhar();
-  });
-}
-
-for (const checkbox of document.querySelectorAll('[data-camada]')) {
-  checkbox.addEventListener('change', evento => {
-    camadas[evento.target.dataset.camada] = evento.target.checked;
     redesenhar();
   });
 }
