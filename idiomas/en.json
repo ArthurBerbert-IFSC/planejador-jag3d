@@ -63,6 +63,7 @@
     ,"adicionar": "Add"
     ,"cancelar": "Cancel"
     ,"ponto_invalido": "Enter a unique name without spaces or semicolons and valid coordinates."
+    ,"falha_exemplo": "Could not load the example network."
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",

@@ -1,4 +1,4 @@
-import { calcularVisadas, gerarArquivos, nEsperado, validar } from './nucleo.js';
+import { calcularVisadas, gerarArquivos, nEsperado, validar } from './nucleo.js?v=3';
 
 let idioma = localStorage.getItem('planejador-idioma') || 'pt-BR';
 let textos = {};
@@ -495,23 +495,28 @@ async function gerar() {
   }
 }
 
-function carregarExemplo() {
-  snapshot();
-  restaurarRede({
-    fuso: 22,
-    pontos: [
-      { nome: 'A1', tipo: 'apoio', usar: true, latlng: { lat: -27.5942, lng: -48.5433 }, sE: 5, sN: 5 },
-      { nome: 'A2', tipo: 'apoio', usar: true, latlng: { lat: -27.5944, lng: -48.5428 }, sE: 5, sN: 5 },
-      { nome: 'P1', tipo: 'novo', usar: true, latlng: { lat: -27.5939, lng: -48.5429 } },
-      { nome: 'P2', tipo: 'novo', usar: true, latlng: { lat: -27.5938, lng: -48.5435 } }
-    ],
-    visadas: [
-      { estacao: 'A1', alvo: 'P1', hi: 0, hp: 0 },
-      { estacao: 'A1', alvo: 'P2', hi: 0, hp: 0 },
-      { estacao: 'A2', alvo: 'P1', hi: 0, hp: 0 },
-      { estacao: 'A2', alvo: 'P2', hi: 0, hp: 0 }
-    ]
-  }, true);
+async function carregarExemplo() {
+  try {
+    const nomes = ['1_pontos_apoio.txt', '2_pontos_novos.txt', '5_estacoes_extras.txt',
+      '3_direcoes.txt', '6_direcoes_extras.txt'];
+    const dados = await Promise.all(nomes.map(async nome => {
+      const resposta = await fetch(`testes/dados_mel/${nome}`);
+      if (!resposta.ok) throw new Error(`${nome}: HTTP ${resposta.status}`);
+      return (await resposta.text()).split(/\r?\n/).filter(linha => linha.trim()).map(linha => linha.trim().split(/\s+/));
+    }));
+    const novos = (linhas, usar) => linhas.map(([nome, E, N]) => ({ nome, tipo: 'novo', usar, E: Number(E), N: Number(N) }));
+    const pontos = [
+      ...dados[0].map(([nome, E, N, sE, sN]) => ({ nome, tipo: 'apoio', usar: true, E: Number(E), N: Number(N), sE: Number(sE) * 1000, sN: Number(sN) * 1000 })),
+      ...novos(dados[1], true),
+      ...novos(dados[2], false)
+    ];
+    const visadas = [...dados[3], ...dados[4]].map(([estacao, alvo]) => ({ estacao, alvo }));
+    snapshot();
+    restaurarRede({ fuso: 22, pontos, visadas }, true);
+  } catch (erro) {
+    console.error(erro);
+    notificar(textos.interface.falha_exemplo);
+  }
 }
 
 for (const botao of document.querySelectorAll('[data-tool]')) {

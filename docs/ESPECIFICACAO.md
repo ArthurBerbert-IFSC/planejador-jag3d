@@ -106,6 +106,7 @@ Caminhos possíveis, do mais simples ao mais trabalhoso: um link no site ou na w
 ## 11. Casos de teste
 - MEL sem C e I: 3 apoios, 26 novos, 46 visadas, n = 98.
 - MEL com C e I: 3 apoios, 28 novos, 52 visadas, n = 110.
+- O botão de exemplo carrega os dados MEL em `testes/dados_mel`, com C e I inicialmente desativados.
 - Desligar PR1: o zero da estação A passa a ser PR3, e 3 visadas saem (n = 92).
 - 3D: estação (0, 0, 10) hi 1,5; alvo (30, 40, 15) hp 1,3. Horizontal 50,000; dz 4,8; inclinada 50,2299; zenital 84,5163°; azimute 36,8699°; desnível +5.
 - Excel ou Windows em português não pode gerar vírgula decimal.

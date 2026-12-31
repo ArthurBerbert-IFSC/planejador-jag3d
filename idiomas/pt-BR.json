@@ -63,6 +63,7 @@
     ,"adicionar": "Adicionar"
     ,"cancelar": "Cancelar"
     ,"ponto_invalido": "Informe nome único sem espaços ou ponto e vírgula e coordenadas válidas."
+    ,"falha_exemplo": "Não foi possível carregar a rede de exemplo."
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",
