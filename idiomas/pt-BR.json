@@ -50,6 +50,7 @@
     ,"origem_selecionada": "Estação selecionada: {alvo}. Clique no alvo."
     ,"mapa_base": "Mapa base"
     ,"mapa_sem": "Sem mapa"
+    ,"apagar_visada": "Apagar visada"
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",

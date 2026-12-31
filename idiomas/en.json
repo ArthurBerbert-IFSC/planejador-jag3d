@@ -50,6 +50,7 @@
     ,"origem_selecionada": "Station selected: {alvo}. Click the target."
     ,"mapa_base": "Basemap"
     ,"mapa_sem": "No basemap"
+    ,"apagar_visada": "Delete sighting"
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",

@@ -174,6 +174,24 @@ function persistir() {
   atualizarAvisos();
 }
 
+function removerVisada(visada) {
+  const indice = rede.visadas.indexOf(visada);
+  if (indice < 0) return;
+  snapshot();
+  rede.visadas.splice(indice, 1);
+  redesenhar();
+  persistir();
+}
+
+function registrarLinha(linha, visada) {
+  linha.on('click', evento => {
+    if (ferramenta !== 'apagar') return;
+    L.DomEvent.stopPropagation(evento);
+    removerVisada(visada);
+  });
+  linhas.push(linha);
+}
+
 function redesenhar() {
   for (const marker of marcadores.values()) mapa.removeLayer(marker);
   marcadores.clear();
@@ -225,21 +243,21 @@ function redesenhar() {
           [estacao.latlng.lat, estacao.latlng.lng],
           [alvo.latlng.lat, alvo.latlng.lng]
         ], { color: '#777f78', weight: 2, opacity: 0.55 }).addTo(mapa);
-        linhas.push(linha);
+        registrarLinha(linha, visada);
       }
       if (camadas.direcoes && visada.angulo !== false) {
         const linha = L.polyline([
           [estacao.latlng.lat, estacao.latlng.lng],
           [alvo.latlng.lat, alvo.latlng.lng]
         ], { color: '#7257a3', weight: 4, opacity: 0.9 }).addTo(mapa);
-        linhas.push(linha);
+        registrarLinha(linha, visada);
       }
       if (camadas.distancias && visada.distancia !== false) {
         const linha = L.polyline([
           [estacao.latlng.lat, estacao.latlng.lng],
           [alvo.latlng.lat, alvo.latlng.lng]
         ], { color: '#bd6d16', weight: 3, opacity: 0.95, dashArray: '10 7' }).addTo(mapa);
-        linhas.push(linha);
+        registrarLinha(linha, visada);
       }
     }
   }
@@ -331,14 +349,18 @@ function atualizarTabelas() {
     persistir();
   }));
 
-  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th><th>${p.angulo}</th><th>${p.distancia}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
+  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th><th>${p.angulo}</th><th>${p.distancia}</th><th>${p.apagar}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
     <tr>
       <td><select data-visada="${indice}" data-campo="estacao">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.estacao ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
       <td><select data-visada="${indice}" data-campo="alvo">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.alvo ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
       <td><input data-visada="${indice}" data-campo="angulo" type="checkbox" ${visada.angulo !== false ? 'checked' : ''}></td>
       <td><input data-visada="${indice}" data-campo="distancia" type="checkbox" ${visada.distancia !== false ? 'checked' : ''}></td>
+      <td><button type="button" data-apagar-visada="${indice}" aria-label="${p.apagar_visada}">${p.apagar}</button></td>
     </tr>`).join('')}</tbody>`;
 
+  $('#tabela-visadas').querySelectorAll('[data-apagar-visada]').forEach(botao => botao.addEventListener('click', () => {
+    removerVisada(rede.visadas[Number(botao.dataset.apagarVisada)]);
+  }));
   $('#tabela-visadas').querySelectorAll('select,input').forEach(campo => campo.addEventListener('change', evento => {
     snapshot();
     const campoNome = evento.target.dataset.campo;
