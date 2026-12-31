@@ -268,11 +268,16 @@ function tratarCliquePonto(ponto) {
       notificar(textos.interface.origem_selecionada.replace('{alvo}', ponto.nome));
       return;
     }
-    if (origemVisada === ponto.nome) return;
-    snapshot();
+    if (origemVisada === ponto.nome) {
+      origemVisada = null;
+      redesenhar();
+      return;
+    }
     const repetida = rede.visadas.some(v => v.estacao === origemVisada && v.alvo === ponto.nome);
-    if (!repetida) rede.visadas.push({ estacao: origemVisada, alvo: ponto.nome, hi: 0, hp: 0, angulo: true, distancia: true });
-    origemVisada = null;
+    if (!repetida) {
+      snapshot();
+      rede.visadas.push({ estacao: origemVisada, alvo: ponto.nome, hi: 0, hp: 0, angulo: true, distancia: true });
+    }
     redesenhar();
     persistir();
   } else if (ferramenta === 'apagar') {
@@ -333,6 +338,7 @@ function atualizarTabelas() {
       const nomeAnterior = ponto.nome;
       ponto[nomeCampo] = evento.target.value;
       if (nomeCampo === 'nome') {
+        if (origemVisada === nomeAnterior) origemVisada = ponto.nome;
         for (const visada of rede.visadas) {
           if (visada.estacao === nomeAnterior) visada.estacao = ponto.nome;
           if (visada.alvo === nomeAnterior) visada.alvo = ponto.nome;
@@ -374,6 +380,11 @@ function atualizarTabelas() {
 }
 
 document.addEventListener('keydown', evento => {
+  if (evento.key === 'Escape' && origemVisada) {
+    origemVisada = null;
+    redesenhar();
+    return;
+  }
   const campo = evento.target;
   if (evento.key !== 'Tab' || !campo.matches('#tabela-pontos [data-ponto], #tabela-visadas [data-visada]')) return;
   const campos = [...document.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled])')]
