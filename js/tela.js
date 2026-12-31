@@ -4,10 +4,11 @@ let idioma = localStorage.getItem('planejador-idioma') || 'pt-BR';
 let textos = {};
 const rede = { pontos: [], visadas: [], desniveis: [], fuso: 23 };
 const historico = [];
-let ferramenta = 'novo';
+let ferramenta = 'mao';
 let origemVisada = null;
 let marcadores = new Map();
 let linhas = [];
+const camadas = { apoios: true, novos: true, visadas: true, direcoes: true, distancias: true };
 
 const $ = seletor => document.querySelector(seletor);
 const escapeHtml = valor => String(valor ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,11 +115,12 @@ function redesenhar() {
 
   for (const ponto of rede.pontos) {
     if (!ponto.latlng) continue;
+    if ((ponto.tipo === 'apoio' && !camadas.apoios) || (ponto.tipo === 'novo' && !camadas.novos)) continue;
     const marker = L.marker([ponto.latlng.lat, ponto.latlng.lng], {
       draggable: ferramenta === 'mover',
       icon: L.divIcon({
         className: 'marcador',
-        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
+        html: `<div class="marcador-ponto ${ponto.tipo === 'apoio' ? 'marcador-apoio' : ''} ${origemVisada === ponto.nome ? 'marcador-origem' : ''}" title="${escapeHtml(ponto.nome)}"></div>`,
         iconSize: [14, 14],
         iconAnchor: [7, 7]
       })
@@ -144,11 +146,29 @@ function redesenhar() {
     const estacao = rede.pontos.find(p => p.nome === visada.estacao);
     const alvo = rede.pontos.find(p => p.nome === visada.alvo);
     if (!estacao?.latlng || !alvo?.latlng) continue;
-    const linha = L.polyline([
-      [estacao.latlng.lat, estacao.latlng.lng],
-      [alvo.latlng.lat, alvo.latlng.lng]
-    ], { color: '#315d42', weight: 2, opacity: 0.8 }).addTo(mapa);
-    linhas.push(linha);
+    if (camadas.visadas || camadas.direcoes || camadas.distancias) {
+      if (camadas.visadas) {
+        const linha = L.polyline([
+          [estacao.latlng.lat, estacao.latlng.lng],
+          [alvo.latlng.lat, alvo.latlng.lng]
+        ], { color: '#777f78', weight: 2, opacity: 0.55 }).addTo(mapa);
+        linhas.push(linha);
+      }
+      if (camadas.direcoes && visada.angulo !== false) {
+        const linha = L.polyline([
+          [estacao.latlng.lat, estacao.latlng.lng],
+          [alvo.latlng.lat, alvo.latlng.lng]
+        ], { color: '#7257a3', weight: 4, opacity: 0.9 }).addTo(mapa);
+        linhas.push(linha);
+      }
+      if (camadas.distancias && visada.distancia !== false) {
+        const linha = L.polyline([
+          [estacao.latlng.lat, estacao.latlng.lng],
+          [alvo.latlng.lat, alvo.latlng.lng]
+        ], { color: '#bd6d16', weight: 3, opacity: 0.95, dashArray: '10 7' }).addTo(mapa);
+        linhas.push(linha);
+      }
+    }
   }
   atualizarTabelas();
   atualizarAvisos();
@@ -158,13 +178,14 @@ function tratarCliquePonto(ponto) {
   if (ferramenta === 'visada') {
     if (!origemVisada) {
       origemVisada = ponto.nome;
-      notificar(textos.interface.visada_fim);
+      redesenhar();
+      notificar(textos.interface.origem_selecionada.replace('{alvo}', ponto.nome));
       return;
     }
     if (origemVisada === ponto.nome) return;
     snapshot();
     const repetida = rede.visadas.some(v => v.estacao === origemVisada && v.alvo === ponto.nome);
-    if (!repetida) rede.visadas.push({ estacao: origemVisada, alvo: ponto.nome, hi: 0, hp: 0 });
+    if (!repetida) rede.visadas.push({ estacao: origemVisada, alvo: ponto.nome, hi: 0, hp: 0, angulo: true, distancia: true });
     origemVisada = null;
     redesenhar();
     persistir();
@@ -243,16 +264,19 @@ function atualizarTabelas() {
     persistir();
   }));
 
-  const opcoes = rede.pontos.map(ponto => `<option value="${escapeHtml(ponto.nome)}">${escapeHtml(ponto.nome)}</option>`).join('');
-  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
+  $('#tabela-visadas').innerHTML = `<thead><tr><th>${p.estacao}</th><th>${p.alvo}</th><th>${p.angulo}</th><th>${p.distancia}</th></tr></thead><tbody>${rede.visadas.map((visada, indice) => `
     <tr>
       <td><select data-visada="${indice}" data-campo="estacao">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.estacao ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
       <td><select data-visada="${indice}" data-campo="alvo">${rede.pontos.map(q => `<option value="${escapeHtml(q.nome)}" ${q.nome === visada.alvo ? 'selected' : ''}>${escapeHtml(q.nome)}</option>`).join('')}</select></td>
+      <td><input data-visada="${indice}" data-campo="angulo" type="checkbox" ${visada.angulo !== false ? 'checked' : ''}></td>
+      <td><input data-visada="${indice}" data-campo="distancia" type="checkbox" ${visada.distancia !== false ? 'checked' : ''}></td>
     </tr>`).join('')}</tbody>`;
 
-  $('#tabela-visadas').querySelectorAll('select').forEach(campo => campo.addEventListener('change', evento => {
+  $('#tabela-visadas').querySelectorAll('select,input').forEach(campo => campo.addEventListener('change', evento => {
     snapshot();
-    rede.visadas[Number(evento.target.dataset.visada)][evento.target.dataset.campo] = evento.target.value;
+    const campoNome = evento.target.dataset.campo;
+    rede.visadas[Number(evento.target.dataset.visada)][campoNome] =
+      evento.target.type === 'checkbox' ? evento.target.checked : evento.target.value;
     redesenhar();
     persistir();
   }));
@@ -352,6 +376,13 @@ for (const botao of document.querySelectorAll('[data-tool]')) {
     ferramenta = botao.dataset.tool;
     origemVisada = null;
     for (const item of document.querySelectorAll('[data-tool]')) item.classList.toggle('ativa', item === botao);
+    redesenhar();
+  });
+}
+
+for (const checkbox of document.querySelectorAll('[data-camada]')) {
+  checkbox.addEventListener('change', evento => {
+    camadas[evento.target.dataset.camada] = evento.target.checked;
     redesenhar();
   });
 }

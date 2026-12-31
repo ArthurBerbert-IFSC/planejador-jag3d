@@ -38,6 +38,16 @@
     "fuso": "UTM zone",
     "exemplo": "Load example",
     "arquivo_invalido": "The file is not a valid project."
+    ,"mao": "Pan map"
+    ,"camadas": "Layers"
+    ,"apoios_camada": "Control points"
+    ,"novos_camada": "New points"
+    ,"visadas_camada": "Sightings"
+    ,"direcoes_camada": "Directions (angles)"
+    ,"distancias_camada": "Horizontal distances"
+    ,"angulo": "Angle"
+    ,"distancia": "Distance"
+    ,"origem_selecionada": "Station selected: {alvo}. Click the target."
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",

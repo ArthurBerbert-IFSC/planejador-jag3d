@@ -38,6 +38,16 @@
     "fuso": "Fuso UTM",
     "exemplo": "Carregar exemplo",
     "arquivo_invalido": "O arquivo não é um projeto válido."
+    ,"mao": "Mover mapa"
+    ,"camadas": "Camadas"
+    ,"apoios_camada": "Pontos de apoio"
+    ,"novos_camada": "Pontos novos"
+    ,"visadas_camada": "Visadas"
+    ,"direcoes_camada": "Direções (ângulos)"
+    ,"distancias_camada": "Distâncias horizontais"
+    ,"angulo": "Ângulo"
+    ,"distancia": "Distância"
+    ,"origem_selecionada": "Estação selecionada: {alvo}. Clique no alvo."
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",
