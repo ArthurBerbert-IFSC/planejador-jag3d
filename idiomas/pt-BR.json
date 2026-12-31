@@ -51,6 +51,8 @@
     ,"mapa_base": "Mapa base"
     ,"mapa_sem": "Sem mapa"
     ,"apagar_visada": "Apagar visada"
+    ,"tipo_apoio": "Apoio"
+    ,"tipo_novo": "Novo"
   },
   "avisos": {
     "ponto_sem_nome": "Há um ponto sem nome.",

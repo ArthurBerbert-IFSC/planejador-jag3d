@@ -312,8 +312,8 @@ function atualizarTabelas() {
     <tr>
       <td><input data-ponto="${indice}" data-campo="nome" value="${escapeHtml(ponto.nome)}"></td>
       <td><select data-ponto="${indice}" data-campo="tipo">
-        <option value="apoio" ${ponto.tipo === 'apoio' ? 'selected' : ''}>${p.apoio}</option>
-        <option value="novo" ${ponto.tipo === 'novo' ? 'selected' : ''}>${p.novo}</option>
+        <option value="apoio" ${ponto.tipo === 'apoio' ? 'selected' : ''}>${p.tipo_apoio}</option>
+        <option value="novo" ${ponto.tipo === 'novo' ? 'selected' : ''}>${p.tipo_novo}</option>
       </select></td>
       <td><input data-ponto="${indice}" data-campo="usar" type="checkbox" ${ponto.usar !== false ? 'checked' : ''}></td>
       <td><input data-ponto="${indice}" data-campo="E" type="number" step="0.001" value="${ponto.E ?? ''}"></td>
@@ -365,6 +365,22 @@ function atualizarTabelas() {
     persistir();
   }));
 }
+
+document.addEventListener('keydown', evento => {
+  const campo = evento.target;
+  if (evento.key !== 'Tab' || !campo.matches('#tabela-pontos [data-ponto], #tabela-visadas [data-visada]')) return;
+  const campos = [...document.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled])')]
+    .filter(elemento => elemento.getClientRects().length);
+  const proximo = campos[campos.indexOf(campo) + (evento.shiftKey ? -1 : 1)];
+  if (!proximo) return;
+  const { ponto, visada, apagarVisada, campo: nomeCampo } = proximo.dataset;
+  evento.preventDefault();
+  campo.blur();
+  const seletor = ponto !== undefined ? `[data-ponto="${ponto}"][data-campo="${nomeCampo}"]`
+    : visada !== undefined ? `[data-visada="${visada}"][data-campo="${nomeCampo}"]`
+      : apagarVisada !== undefined ? `[data-apagar-visada="${apagarVisada}"]` : null;
+  (seletor ? document.querySelector(seletor) : proximo)?.focus();
+});
 
 function atualizarAvisos() {
   const lista = $('#lista-avisos');

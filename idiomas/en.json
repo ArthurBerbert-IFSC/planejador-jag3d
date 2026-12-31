@@ -51,6 +51,8 @@
     ,"mapa_base": "Basemap"
     ,"mapa_sem": "No basemap"
     ,"apagar_visada": "Delete sighting"
+    ,"tipo_apoio": "Control"
+    ,"tipo_novo": "New"
   },
   "avisos": {
     "ponto_sem_nome": "A point has no name.",
